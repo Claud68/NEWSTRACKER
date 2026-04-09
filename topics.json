@@ -1,0 +1,10 @@
+{
+  "topics": [
+    "Marathon Florida",
+    "Florida Keys fishing",
+    "WiseTech Global"
+  ],
+  "ntfy_topic": "rl-newstracker",
+  "check_interval_hours": 12,
+  "max_articles_per_topic": 5
+}
