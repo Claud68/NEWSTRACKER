@@ -1,10 +1,15 @@
 {
   "topics": [
     "Marathon Florida",
-    "Florida Keys fishing",
-    "WiseTech Global"
+"WiseTech Global",
+    "Richard White WiseTech",
+    "Mark Hall WiseTech",
+    "flamingchina",
+    "China supercomputers",
+    "DeFi Ethereum agents",
+    "Fremont County Idaho"
   ],
   "ntfy_topic": "rl-newstracker",
-  "check_interval_hours": 12,
+  "check_interval_hours": 4,
   "max_articles_per_topic": 5
 }

@@ -13,6 +13,8 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from email.utils import parsedate_to_datetime
+
 import feedparser
 
 DIR = Path(__file__).parent
@@ -101,6 +103,14 @@ def run():
             if link in seen:
                 continue
 
+            # Skip articles older than 7 days
+            try:
+                pub_dt = parsedate_to_datetime(article.get("published", ""))
+                if pub_dt < datetime.now(timezone.utc) - timedelta(days=7):
+                    continue
+            except (ValueError, TypeError):
+                pass  # If unparseable, let it through
+
             # New article found
             title = article["title"]
             published = article.get("published", "")
@@ -123,6 +133,11 @@ def run():
 
     save_seen(seen)
     print(f"\nDone. {new_count} new articles notified.")
+
+    # Daily 8am digest: if no new articles, send an all-clear
+    if new_count == 0 and "--daily" in sys.argv:
+        send_ntfy(ntfy_topic, "NEWSTRACKER — No new stories",
+                  "All quiet on the western front.")
 
 
 if __name__ == "__main__":
