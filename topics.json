@@ -1,13 +1,26 @@
 {
-  "topics": [
-    "Marathon Florida",
-"WiseTech Global",
-    "Richard White WiseTech",
-    "Mark Hall WiseTech",
-    "flamingchina",
-    "China supercomputers",
-    "DeFi Ethereum agents",
-    "Fremont County Idaho"
+  "groups": [
+    {
+      "name": "personal",
+      "ntfy_topic": "rl-newstracker",
+      "topics": [
+        "Marathon Florida",
+        "flamingchina",
+        "China supercomputers",
+        "DeFi Ethereum agents",
+        "Fremont County Idaho"
+      ]
+    },
+    {
+      "name": "wisetech",
+      "ntfy_topic": "wisetech-news-rl",
+      "topics": [
+        "WiseTech Global",
+        "Richard White WiseTech",
+        "Mark Hall WiseTech",
+        "CargoWise"
+      ]
+    }
   ],
   "ntfy_topic": "rl-newstracker",
   "check_interval_hours": 4,

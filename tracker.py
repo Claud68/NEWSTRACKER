@@ -80,52 +80,61 @@ def send_ntfy(topic, title, message, url=None):
 
 def run():
     config = load_topics()
-    topics = config.get("topics", [])
-    ntfy_topic = config.get("ntfy_topic", "rl-newstracker")
     max_articles = config.get("max_articles_per_topic", 5)
+    default_topic = config.get("ntfy_topic", "rl-newstracker")
 
-    if not topics:
+    # Groups let different topic sets route to different ntfy topics (e.g. a shareable
+    # WiseTech feed separate from the personal feed). Falls back to the legacy flat
+    # "topics" + single "ntfy_topic" if no "groups" key is present.
+    groups = config.get("groups")
+    if not groups:
+        groups = [{"name": "default", "ntfy_topic": default_topic,
+                   "topics": config.get("topics", [])}]
+
+    if not any(g.get("topics") for g in groups):
         print("No topics configured in topics.json")
         return
 
     seen = load_seen()
     new_count = 0
     now = datetime.now(timezone.utc).isoformat()
+    total = sum(len(g.get("topics", [])) for g in groups)
+    print(f"[{now}] Checking {total} topics across {len(groups)} group(s)...")
 
-    print(f"[{now}] Checking {len(topics)} topics...")
+    for group in groups:
+        gtopic = group.get("ntfy_topic", default_topic)
+        for topic in group.get("topics", []):
+            print(f"\n→ [{group.get('name','?')}] {topic}  (ntfy: {gtopic})")
+            articles = search_google_news(topic, max_results=max_articles)
 
-    for topic in topics:
-        print(f"\n→ {topic}")
-        articles = search_google_news(topic, max_results=max_articles)
-
-        for article in articles:
-            link = article["link"]
-            if link in seen:
-                continue
-
-            # Skip articles older than 7 days
-            try:
-                pub_dt = parsedate_to_datetime(article.get("published", ""))
-                if pub_dt < datetime.now(timezone.utc) - timedelta(days=7):
+            for article in articles:
+                link = article["link"]
+                if link in seen:
                     continue
-            except (ValueError, TypeError):
-                pass  # If unparseable, let it through
 
-            # New article found
-            title = article["title"]
-            published = article.get("published", "")
-            print(f"  ✓ NEW: {title}")
+                # Skip articles older than 7 days
+                try:
+                    pub_dt = parsedate_to_datetime(article.get("published", ""))
+                    if pub_dt < datetime.now(timezone.utc) - timedelta(days=7):
+                        continue
+                except (ValueError, TypeError):
+                    pass  # If unparseable, let it through
 
-            msg = f"Topic: {topic}\n{published}"
-            send_ntfy(ntfy_topic, title, msg, url=link)
+                # New article found
+                title = article["title"]
+                published = article.get("published", "")
+                print(f"  ✓ NEW: {title}")
 
-            seen[link] = {
-                "topic": topic,
-                "title": title,
-                "published": published,
-                "notified_at": now,
-            }
-            new_count += 1
+                msg = f"Topic: {topic}\n{published}"
+                send_ntfy(gtopic, title, msg, url=link)
+
+                seen[link] = {
+                    "topic": topic,
+                    "title": title,
+                    "published": published,
+                    "notified_at": now,
+                }
+                new_count += 1
 
     # Prune seen entries older than 7 days to prevent unbounded growth
     cutoff = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
@@ -134,9 +143,9 @@ def run():
     save_seen(seen)
     print(f"\nDone. {new_count} new articles notified.")
 
-    # Daily 8am digest: if no new articles, send an all-clear
+    # Daily all-clear goes only to the personal default topic (never the shared feeds)
     if new_count == 0 and "--daily" in sys.argv:
-        send_ntfy(ntfy_topic, "NEWSTRACKER — No new stories",
+        send_ntfy(default_topic, "NEWSTRACKER — No new stories",
                   "All quiet on the western front.")
 
 
